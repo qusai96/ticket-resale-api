@@ -1,0 +1,583 @@
+{
+  "info": {
+    "name": "Ticket Resale API",
+    "_postman_id": "7f5d9312-0f14-4d52-9f61-5a5f9fb7c0d1",
+    "description": "Ticket Resale API collection. Flow: Login Seller -> Create Listing -> Fetch Listings -> Login Buyer -> Buy Listing. Error format: { message, error_code, errors? }.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Auth",
+      "description": "Authentication endpoints. These requests create or authenticate users and store tokens in environment variables.",
+      "item": [
+        {
+          "name": "Register Buyer",
+          "description": "Creates a buyer account and stores returned token in buyer_token. Expected status: 201.",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"API Buyer\",\n  \"email\": \"{{buyer_email}}\",\n  \"password\": \"{{buyer_password}}\",\n  \"subscription_type\": \"black\"\n}"
+            },
+            "url": {
+              "raw": "{{ticket_resale_base_url}}/api/register",
+              "host": [
+                "{{ticket_resale_base_url}}"
+              ],
+              "path": [
+                "api",
+                "register"
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "Success 201",
+              "status": "Created",
+              "code": 201,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"user\": {\n    \"id\": 3,\n    \"name\": \"API Buyer\",\n    \"email\": \"api.buyer@example.com\",\n    \"subscription_type\": \"black\",\n    \"created_at\": \"2026-03-16T14:03:38.000000Z\"\n  },\n  \"token\": \"3|exampletoken\"\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Register returns 201', function () {",
+                  "  pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "var contentType = (pm.response.headers.get('Content-Type') || '').toLowerCase();",
+                  "if (contentType.includes('application/json')) {",
+                  "  var json = pm.response.json();",
+                  "  if (json.token) {",
+                  "    pm.environment.set('buyer_token', json.token);",
+                  "    pm.collectionVariables.set('buyer_token', json.token);",
+                  "  }",
+                  "} else {",
+                  "  console.log('Non-JSON response body:', pm.response.text());",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login Seller",
+          "description": "Authenticates seller and stores token in seller_token. Expected status: 200.",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{seller_email}}\",\n  \"password\": \"{{seller_password}}\"\n}"
+            },
+            "url": {
+              "raw": "{{ticket_resale_base_url}}/api/login",
+              "host": [
+                "{{ticket_resale_base_url}}"
+              ],
+              "path": [
+                "api",
+                "login"
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "Success 200",
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"user\": {\n    \"id\": 1,\n    \"name\": \"Regular Seller\",\n    \"email\": \"regular@example.com\",\n    \"subscription_type\": \"regular\",\n    \"created_at\": \"2026-03-16T13:59:45.000000Z\"\n  },\n  \"token\": \"1|exampletoken\"\n}"
+            },
+            {
+              "name": "Validation 422 - Invalid Credentials",
+              "status": "Unprocessable Entity",
+              "code": 422,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"message\": \"Validation failed.\",\n  \"error_code\": \"VALIDATION_ERROR\",\n  \"errors\": {\n    \"email\": [\n      \"Invalid credentials.\"\n    ]\n  }\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Seller login returns 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "var contentType = (pm.response.headers.get('Content-Type') || '').toLowerCase();",
+                  "if (contentType.includes('application/json')) {",
+                  "  var json = pm.response.json();",
+                  "  if (json.token) {",
+                  "    pm.environment.set('seller_token', json.token);",
+                  "    pm.collectionVariables.set('seller_token', json.token);",
+                  "  }",
+                  "} else {",
+                  "  console.log('Non-JSON response body:', pm.response.text());",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login Buyer",
+          "description": "Authenticates buyer and stores token in buyer_token. Expected status: 200.",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{buyer_email}}\",\n  \"password\": \"{{buyer_password}}\"\n}"
+            },
+            "url": {
+              "raw": "{{ticket_resale_base_url}}/api/login",
+              "host": [
+                "{{ticket_resale_base_url}}"
+              ],
+              "path": [
+                "api",
+                "login"
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "Success 200",
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"user\": {\n    \"id\": 3,\n    \"name\": \"API Buyer\",\n    \"email\": \"api.buyer@example.com\",\n    \"subscription_type\": \"black\",\n    \"created_at\": \"2026-03-16T14:03:38.000000Z\"\n  },\n  \"token\": \"3|exampletoken\"\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Buyer login returns 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "var contentType = (pm.response.headers.get('Content-Type') || '').toLowerCase();",
+                  "if (contentType.includes('application/json')) {",
+                  "  var json = pm.response.json();",
+                  "  if (json.token) {",
+                  "    pm.environment.set('buyer_token', json.token);",
+                  "    pm.collectionVariables.set('buyer_token', json.token);",
+                  "  }",
+                  "} else {",
+                  "  console.log('Non-JSON response body:', pm.response.text());",
+                  "}"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Resale Flow",
+      "description": "Core resale lifecycle: create listing, fetch active listings, and buy listing.",
+      "item": [
+        {
+          "name": "Create Resale Listing (Multiplier)",
+          "description": "Creates active listing for seller-owned ticket using multiplier pricing. Saves listing_id. Expected status: 201.",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{seller_token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ticket_id\": {{ticket_id}},\n  \"pricing_mode\": \"multiplier\",\n  \"seller_price\": 1.1\n}"
+            },
+            "url": {
+              "raw": "{{ticket_resale_base_url}}/api/tickets/resell",
+              "host": [
+                "{{ticket_resale_base_url}}"
+              ],
+              "path": [
+                "api",
+                "tickets",
+                "resell"
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "Success 201",
+              "status": "Created",
+              "code": 201,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"data\": {\n    \"id\": 1,\n    \"ticket_id\": 1,\n    \"seller_id\": 1,\n    \"buyer_id\": null,\n    \"pricing_mode_used\": \"multiplier\",\n    \"seller_entered_price\": 1.1,\n    \"final_price\": 204.71,\n    \"status\": \"active\",\n    \"ticket\": {\n      \"id\": 1,\n      \"event_name\": \"voluptatum fugiat iusto\",\n      \"original_price\": 186.1\n    },\n    \"created_at\": \"2026-03-16T14:04:00.000000Z\"\n  }\n}"
+            },
+            {
+              "name": "Validation 422 - Ticket Not Owned",
+              "status": "Unprocessable Entity",
+              "code": 422,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"message\": \"Validation failed.\",\n  \"error_code\": \"VALIDATION_ERROR\",\n  \"errors\": {\n    \"ticket_id\": [\n      \"You can only resell tickets that you own.\"\n    ]\n  }\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Create listing returns 201', function () {",
+                  "  pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "var contentType = (pm.response.headers.get('Content-Type') || '').toLowerCase();",
+                  "if (contentType.includes('application/json')) {",
+                  "  var json = pm.response.json();",
+                  "  if (json.data && json.data.id) {",
+                  "    pm.environment.set('listing_id', json.data.id);",
+                  "    pm.collectionVariables.set('listing_id', json.data.id);",
+                  "  }",
+                  "} else {",
+                  "  console.log('Non-JSON response body:', pm.response.text());",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Fetch Resale Listings (Filtered)",
+          "description": "Returns active listings with optional event_name, min_price, and max_price filters. Expected status: 200.",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{ticket_resale_base_url}}/api/resale-listings?event_name={{event_name}}&min_price=1&max_price=10000",
+              "host": [
+                "{{ticket_resale_base_url}}"
+              ],
+              "path": [
+                "api",
+                "resale-listings"
+              ],
+              "query": [
+                {
+                  "key": "event_name",
+                  "value": "{{event_name}}"
+                },
+                {
+                  "key": "min_price",
+                  "value": "1"
+                },
+                {
+                  "key": "max_price",
+                  "value": "10000"
+                }
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "Success 200",
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"data\": [\n    {\n      \"id\": 1,\n      \"ticket_id\": 1,\n      \"seller_id\": 1,\n      \"buyer_id\": null,\n      \"pricing_mode_used\": \"multiplier\",\n      \"seller_entered_price\": 1.1,\n      \"final_price\": 204.71,\n      \"status\": \"active\"\n    }\n  ],\n  \"links\": {\n    \"first\": \"http://localhost:8000/api/resale-listings?page=1\",\n    \"last\": \"http://localhost:8000/api/resale-listings?page=1\",\n    \"prev\": null,\n    \"next\": null\n  },\n  \"meta\": {\n    \"current_page\": 1,\n    \"per_page\": 15,\n    \"total\": 1\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Buy Resale Listing",
+          "description": "Buys selected listing_id as authenticated buyer. Ownership transfers and listing status becomes sold. Expected status: 200.",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{buyer_token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{ticket_resale_base_url}}/api/resale-listings/{{listing_id}}/buy",
+              "host": [
+                "{{ticket_resale_base_url}}"
+              ],
+              "path": [
+                "api",
+                "resale-listings",
+                "{{listing_id}}",
+                "buy"
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "Success 200",
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"data\": {\n    \"id\": 1,\n    \"ticket_id\": 1,\n    \"seller_id\": 1,\n    \"buyer_id\": 3,\n    \"pricing_mode_used\": \"multiplier\",\n    \"seller_entered_price\": 1.1,\n    \"final_price\": 204.71,\n    \"status\": \"sold\"\n  }\n}"
+            },
+            {
+              "name": "Not Found 404",
+              "status": "Not Found",
+              "code": 404,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"message\": \"Resource not found.\",\n  \"error_code\": \"RESOURCE_NOT_FOUND\"\n}"
+            },
+            {
+              "name": "Validation 422 - Buyer Is Seller",
+              "status": "Unprocessable Entity",
+              "code": 422,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"message\": \"Validation failed.\",\n  \"error_code\": \"VALIDATION_ERROR\",\n  \"errors\": {\n    \"listing\": [\n      \"Buyer cannot be the seller.\"\n    ]\n  }\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Buy listing returns 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "var contentType = (pm.response.headers.get('Content-Type') || '').toLowerCase();",
+                  "if (contentType.includes('application/json')) {",
+                  "  var json = pm.response.json();",
+                  "  pm.test('Listing is sold', function () {",
+                  "    pm.expect(json.data.status).to.eql('sold');",
+                  "  });",
+                  "} else {",
+                  "  console.log('Non-JSON response body:', pm.response.text());",
+                  "}"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Validation Checks",
+      "description": "Negative scenarios to confirm validation and business rule handling.",
+      "item": [
+        {
+          "name": "Create Resale Listing (Out of Range)",
+          "description": "Sends out-of-range price for subscription tier. Expected status: 422.",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{seller_token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ticket_id\": {{ticket_id}},\n  \"pricing_mode\": \"flexible\",\n  \"seller_price\": 99999\n}"
+            },
+            "url": {
+              "raw": "{{ticket_resale_base_url}}/api/tickets/resell",
+              "host": [
+                "{{ticket_resale_base_url}}"
+              ],
+              "path": [
+                "api",
+                "tickets",
+                "resell"
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "Validation 422 - Price Out Of Range",
+              "status": "Unprocessable Entity",
+              "code": 422,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"message\": \"Validation failed.\",\n  \"error_code\": \"VALIDATION_ERROR\",\n  \"errors\": {\n    \"seller_price\": [\n      \"Price is outside allowed range for regular subscription (0.8x to 1.2x).\"\n    ]\n  }\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Validation returns 422', function () {",
+                  "  pm.response.to.have.status(422);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "ticket_resale_base_url",
+      "value": "http://localhost:8000"
+    },
+    {
+      "key": "seller_email",
+      "value": "regular@example.com"
+    },
+    {
+      "key": "seller_password",
+      "value": "password"
+    },
+    {
+      "key": "buyer_email",
+      "value": "api.buyer@example.com"
+    },
+    {
+      "key": "buyer_password",
+      "value": "password123"
+    },
+    {
+      "key": "seller_token",
+      "value": ""
+    },
+    {
+      "key": "buyer_token",
+      "value": ""
+    },
+    {
+      "key": "ticket_id",
+      "value": "1"
+    },
+    {
+      "key": "listing_id",
+      "value": ""
+    },
+    {
+      "key": "event_name",
+      "value": ""
+    }
+  ]
+}
