@@ -112,18 +112,21 @@ Subscription price multiplier limits:
 
 ```mermaid
 flowchart TD
-registerLogin[RegisterOrLogin] --> sellerAuth[SellerAuthenticated]
-sellerAuth --> createListing[CreateResaleListing]
-createListing --> pricingCheck[ValidateSubscriptionPricing]
-pricingCheck --> listingActive[ListingActive]
-listingActive --> buyerAuth[BuyerAuthenticated]
-buyerAuth --> buyListing[BuyListing]
-buyListing --> dbTransaction[DBTransaction]
-dbTransaction --> transferOwner[TransferTicketOwnership]
-transferOwner --> listingSold[ListingStatusSold]
-listingSold --> purchaseEvent[DispatchPurchaseEvent]
-purchaseEvent --> queueWorker[QueuedListenerProcessing]
+registerLogin["Register / Login"] --> sellerAuth["Seller Authenticated"]
+sellerAuth --> createListing["Create Resale Listing"]
+createListing --> pricingCheck["Validate Subscription Pricing"]
+pricingCheck --> listingActive["Listing Active"]
+listingActive --> buyerAuth["Buyer Authenticated"]
+buyerAuth --> buyListing["Buy Listing"]
+buyListing --> dbTransaction["DB Transaction"]
+dbTransaction --> transferOwner["Transfer Ticket Ownership"]
+transferOwner --> listingSold["Listing Marked Sold"]
+listingSold --> purchaseEvent["Dispatch Purchase Event"]
+purchaseEvent --> queueWorker["Queue Worker Processing"]
 ```
+
+If your README viewer cannot render Mermaid, use this flow:
+Register/Login -> Seller creates listing -> Listing active -> Buyer buys listing -> Ownership transfers -> Listing sold -> Event processed by queue worker.
 
 ## API Rate Limits
 
